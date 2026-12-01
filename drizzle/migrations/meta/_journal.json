@@ -232,6 +232,13 @@
       "when": 1795469115893,
       "tag": "0032_indicadores_grupo_lojistas",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796152592121,
+      "tag": "0033_ultimos_upgrades_por_data_lancamento",
+      "breakpoints": true
     }
   ]
 }
