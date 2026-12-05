@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { gerarExtratoPontuacaoCsv } from "@/lib/extratoPontuacaoCsv";
 import { ordenarPorNome } from "@/lib/ordenar";
+import { pontosDoTotal } from "@/lib/pontuacao";
 import { deliverFile } from "@/lib/download";
 import { usePaginacao, PaginacaoControles } from "@/components/Paginacao";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,20 +57,22 @@ const PontuacaoDetalhada = () => {
   ), [vendas, dataInicio, dataFim]);
 
   const totaisPorEmpresa = useMemo(() => {
-    const totais = new Map<string, { nome: string; pontos: number }>();
+    const totais = new Map<string, { nome: string; valor: number; pontos: number }>();
     vendasFiltradas.forEach((venda) => {
       const atual = totais.get(venda.empresa_id) || {
         nome: venda.empresas?.nome || "Empresa",
+        valor: 0,
         pontos: 0,
       };
-      atual.pontos += Number(venda.pontos_calculados) || 0;
+      atual.valor += Number(venda.valor_venda) || 0;
+      atual.pontos = pontosDoTotal(atual.valor);
       totais.set(venda.empresa_id, atual);
     });
     return ordenarPorNome([...totais.values()], (t) => t.nome);
   }, [vendasFiltradas]);
 
-  const totalPontos = vendasFiltradas.reduce((soma, venda) => soma + (Number(venda.pontos_calculados) || 0), 0);
   const totalVendido = vendasFiltradas.reduce((soma, venda) => soma + (Number(venda.valor_venda) || 0), 0);
+  const totalPontos = pontosDoTotal(totalVendido);
   const paginacao = usePaginacao(vendasFiltradas, 15);
 
   const handleExportar = () => {

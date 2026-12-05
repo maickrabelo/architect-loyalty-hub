@@ -16,10 +16,9 @@ import { DestinoCard } from "@/components/DestinoCard";
 import { Logo } from "@/components/brand/Logo";
 import { NovasConexoes } from "@/components/stories/NovasConexoes";
 import { ordenarPorNome } from "@/lib/ordenar";
+import { pontosDoTotal } from "@/lib/pontuacao";
 import { BannersProfissionais } from "@/components/banners/BannersProfissionais";
 import { toast } from "sonner";
-
-const calcularPontos = (valorVendas: number) => Math.floor((valorVendas || 0) / 1000);
 
 const ArquitetoDashboard = () => {
   const navigate = useNavigate();
@@ -113,13 +112,9 @@ const ArquitetoDashboard = () => {
     .filter((v) => new Date(v.data_venda) >= inicioAno)
     .reduce((s, v) => s + (Number(v.valor_venda) || 0), 0);
 
-  const pontosTotais = minhasVendas.reduce((s, v) => s + (Number(v.pontos_calculados) || 0), 0);
-  const pontosMes = minhasVendas
-    .filter((v) => new Date(v.data_venda) >= inicioMes)
-    .reduce((s, v) => s + (Number(v.pontos_calculados) || 0), 0);
-  const pontosAno = minhasVendas
-    .filter((v) => new Date(v.data_venda) >= inicioAno)
-    .reduce((s, v) => s + (Number(v.pontos_calculados) || 0), 0);
+  const pontosTotais = pontosDoTotal(vendasTotais);
+  const pontosMes = pontosDoTotal(vendasMes);
+  const pontosAno = pontosDoTotal(vendasAno);
 
   // Empresas agregadas
   const empresasMap = new Map<string, { nome: string; vendas: number; pontos: number }>();
@@ -127,7 +122,7 @@ const ArquitetoDashboard = () => {
     const nome = (v as any).empresas?.nome || "Empresa";
     const e = empresasMap.get(v.empresa_id) || { nome, vendas: 0, pontos: 0 };
     e.vendas += Number(v.valor_venda) || 0;
-    e.pontos += Number(v.pontos_calculados) || 0;
+    e.pontos = pontosDoTotal(e.vendas);
     empresasMap.set(v.empresa_id, e);
   }
   const empresas = ordenarPorNome(Array.from(empresasMap.values()), (e) => e.nome);
@@ -137,7 +132,7 @@ const ArquitetoDashboard = () => {
   const totalArquitetos = Math.max(ranking.length, 1);
   const acimaDeMim = minhaPosicao > 1 ? ranking[minhaPosicao - 2] : null;
   const faltaParaSubir = acimaDeMim
-    ? Math.max(0, calcularPontos(acimaDeMim.total) - pontosTotais + 1)
+    ? Math.max(0, pontosDoTotal(acimaDeMim.total) - pontosTotais + 1)
     : 0;
 
   // Top do mês / ano
@@ -359,7 +354,7 @@ const ArquitetoDashboard = () => {
               icon={<Flame className="h-7 w-7" />}
               titulo="Top do Mês"
               ativo={souTopMes}
-              descricao={souTopMes ? "Você é o destaque!" : `Faltam ${Math.max(0, calcularPontos((topMes?.mes || 0) - vendasMes + 1000))} pts`}
+              descricao={souTopMes ? "Você é o destaque!" : `Faltam ${Math.max(0, pontosDoTotal((topMes?.mes || 0) - vendasMes + 1000))} pts`}
               accent="from-primary to-primary-deep"
             />
             <BadgeCard

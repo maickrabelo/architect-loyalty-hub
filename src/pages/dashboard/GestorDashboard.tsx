@@ -36,6 +36,8 @@ import {
 } from "@/components/ui/dialog";
 import { DestinoCard } from "@/components/DestinoCard";
 import AdminOverview from "@/components/dashboard/AdminOverview";
+import EmpresaRateio from "@/components/dashboard/EmpresaRateio";
+import { pontosDoTotal } from "@/lib/pontuacao";
 import { usePaginacao, PaginacaoControles } from "@/components/Paginacao";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProfessionalName } from "@/components/ProfessionalAvatar";
@@ -127,10 +129,7 @@ const GestorDashboard = () => {
     },
   });
 
-  // Função para calcular pontos baseado em valor de vendas (R$ 1.000 = 1 ponto)
-  const calcularPontos = (valorVendas: number) => {
-    return Math.floor(valorVendas / 1000);
-  };
+  const calcularPontos = pontosDoTotal;
 
   // Totais agregados vindos do RPC
   const vendasTotais = Number(overview?.kpis?.total_vendas ?? 0);
@@ -873,6 +872,7 @@ const GestorDashboard = () => {
 
           {/* Reports Tab */}
           <TabsContent value="relatorios" className="space-y-8">
+            <EmpresaRateio />
             <ComparativoCampanhas permitirPdf />
           </TabsContent>
         </Tabs>

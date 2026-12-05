@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { destinoAtual } from '@/lib/destinos';
+import { pontosDoTotal } from '@/lib/pontuacao';
 
 
 type ProfissionalPublico = {
@@ -98,8 +99,8 @@ export const useEmpresaData = () => {
       nome: arq.nome_divulgacao || arq.nome || 'Profissional sem nome',
       vendasTotal,
       ultimoCliente: ultimaVenda?.observacao || 'Sem vendas',
-      ultimaPremiacaoConquistada: destinoAtual(Math.floor(vendasTotal / 1000))?.pontos ?? 0,
-      destinoAtual: destinoAtual(Math.floor(vendasTotal / 1000))?.nome ?? null,
+      ultimaPremiacaoConquistada: destinoAtual(pontosDoTotal(vendasTotal))?.pontos ?? 0,
+      destinoAtual: destinoAtual(pontosDoTotal(vendasTotal))?.nome ?? null,
 
     };
   });

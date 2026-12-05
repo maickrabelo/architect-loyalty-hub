@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { usePaginacao, PaginacaoControles } from "@/components/Paginacao";
 import { exportarCSV } from "@/hooks/useFinanceiro";
 import { ProfessionalName } from "@/components/ProfessionalAvatar";
+import { pontosDoTotal } from "@/lib/pontuacao";
 
 type Venda = {
   id: string; empresa_id: string; arquiteto_id: string; valor_venda: number; pontos_calculados: number;
@@ -84,17 +85,17 @@ export default function VendasDetalhe({ empresaId, mes }: { empresaId?: string; 
   ), [vendas, fEmpresa, fProf, inicio, fim]);
 
   const totalValor = filtradas.reduce((s, v) => s + Number(v.valor_venda), 0);
-  const totalPontos = filtradas.reduce((s, v) => s + Number(v.pontos_calculados), 0);
 
   const composicao = useMemo(() => {
     const m = new Map<string, { id: string; nome: string; vendas: number; valor: number; pontos: number }>();
     filtradas.forEach(v => {
       const r = m.get(v.arquiteto_id) ?? { id: v.arquiteto_id, nome: nomeProf.get(v.arquiteto_id) ?? "—", vendas: 0, valor: 0, pontos: 0 };
-      r.vendas++; r.valor += Number(v.valor_venda); r.pontos += Number(v.pontos_calculados);
+      r.vendas++; r.valor += Number(v.valor_venda); r.pontos = pontosDoTotal(r.valor);
       m.set(v.arquiteto_id, r);
     });
     return [...m.values()].sort((a, b) => b.pontos - a.pontos);
   }, [filtradas, nomeProf]);
+  const totalPontos = composicao.reduce((s, c) => s + c.pontos, 0);
 
   const pag = usePaginacao(filtradas, 15);
   const pagComp = usePaginacao(composicao, 10);

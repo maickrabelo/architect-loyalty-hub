@@ -1,3 +1,5 @@
+import { pontosDoTotal } from "./pontuacao";
+
 export type VendaExtrato = {
   data_venda: string;
   valor_venda: number | string;
@@ -22,6 +24,7 @@ function numero(valor: number | string, casas?: number): string {
 }
 
 export function gerarExtratoPontuacaoCsv(vendas: VendaExtrato[]): string {
+  const totalVendido = vendas.reduce((total, venda) => total + (Number(venda.valor_venda) || 0), 0);
   const linhas = [
     ["Data", "Empresa", "Cliente", "Descrição", "Nota fiscal", "Valor (R$)", "Pontos"],
     ...vendas.map((venda) => [
@@ -34,8 +37,8 @@ export function gerarExtratoPontuacaoCsv(vendas: VendaExtrato[]): string {
       numero(venda.pontos_calculados),
     ]),
     ["", "TOTAL", "", "", "",
-      numero(vendas.reduce((total, venda) => total + (Number(venda.valor_venda) || 0), 0), 2),
-      numero(vendas.reduce((total, venda) => total + (Number(venda.pontos_calculados) || 0), 0)),
+      numero(totalVendido, 2),
+      numero(pontosDoTotal(totalVendido)),
     ],
   ];
   return `\uFEFF${linhas.map((linha) => linha.map(celula).join(";")).join("\r\n")}\r\n`;

@@ -16,6 +16,8 @@ import {
   LabelList,
 } from "recharts";
 
+import { pontosDoTotal } from "@/lib/pontuacao";
+
 type Venda = {
   data_venda: string;
   valor_venda: number | string;
@@ -47,8 +49,6 @@ const CORES = [
   "hsl(var(--muted-foreground))",
 ];
 
-const calcularPontos = (v: number) => Math.floor(v / 1000);
-
 export default function EmpresaCharts({ vendas, arquitetos }: Props) {
   // 1) Evolução de vendas (últimos 12 meses)
   const evolucao = useMemo(() => {
@@ -76,7 +76,8 @@ export default function EmpresaCharts({ vendas, arquitetos }: Props) {
     return arquitetos
       .map((a) => {
         const vs = vendas.filter((v) => v.arquiteto_id === a.id);
-        const totalPontos = vs.reduce((s, v) => s + Number(v.pontos_calculados ?? calcularPontos(Number(v.valor_venda))), 0);
+        const totalValor = vs.reduce((s, v) => s + Number(v.valor_venda || 0), 0);
+        const totalPontos = pontosDoTotal(totalValor);
         const registros = vs.reduce((s, v) => s + Number(v.registros ?? 1), 0);
         const media = registros > 0 ? totalPontos / registros : 0;
         return { nome: a.nome.split(" ")[0], media: Number(media.toFixed(1)) };
@@ -89,7 +90,7 @@ export default function EmpresaCharts({ vendas, arquitetos }: Props) {
   // 3) Pizza – top profissionais por pontuação
   const topProfissionais = useMemo(() => {
     const ranking = arquitetos
-      .map((a) => ({ nome: a.nome, pontos: a.pontosTotal ?? calcularPontos(a.vendasTotal) }))
+      .map((a) => ({ nome: a.nome, pontos: a.pontosTotal ?? pontosDoTotal(a.vendasTotal) }))
       .filter((x) => x.pontos > 0)
       .sort((a, b) => b.pontos - a.pontos);
     const top = ranking.slice(0, 5);
@@ -171,7 +172,7 @@ export default function EmpresaCharts({ vendas, arquitetos }: Props) {
         <CardHeader>
           <CardTitle>Média de Pontos por Profissional</CardTitle>
           <CardDescription>
-            Média por venda registrada · Total de pontos: {arquitetos.reduce((s, a) => s + (a.pontosTotal ?? calcularPontos(a.vendasTotal)), 0).toLocaleString("pt-BR")}
+            Média por venda registrada · Total de pontos: {arquitetos.reduce((s, a) => s + (a.pontosTotal ?? pontosDoTotal(a.vendasTotal)), 0).toLocaleString("pt-BR")}
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
 import { useSaldoCampanha, useConfigFinanceira, formatBRL, exportarCSV } from "@/hooks/useFinanceiro";
+import EmpresaRateio from "@/components/dashboard/EmpresaRateio";
 
 const FinanceiroSaldo = () => {
   const { data: saldos = [] } = useSaldoCampanha();
@@ -16,6 +17,7 @@ const FinanceiroSaldo = () => {
   );
 
   return (
+    <div className="space-y-6">
     <Card>
       <CardHeader className="gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -80,6 +82,8 @@ const FinanceiroSaldo = () => {
         </Table>
       </CardContent>
     </Card>
+    <EmpresaRateio />
+    </div>
   );
 };
 

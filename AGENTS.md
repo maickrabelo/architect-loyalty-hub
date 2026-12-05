@@ -12,7 +12,7 @@
 
 - Generate financial PDFs client-side from fresh authenticated reads on each click, excluding demo data and separating bank balances, invoice receipts and cash movements; use bundled Unicode fonts and the shared file-delivery helper without closing the cash register.
 
-- Generate personal points statements from the authenticated professional's existing filtered sales, preserving recorded points and exporting all matching rows plus totals through the shared CSV file-delivery helper; never fetch other professionals for this download.
+- Generate personal points statements from the authenticated professional's existing filtered sales, computing the total points from summed sales value and exporting all matching rows plus totals through the shared CSV file-delivery helper; never fetch other professionals for this download.
 
 - Serialize ranking exports separately from the view with Brazilian numeric formatting, semicolon-separated UTF-8 CSV and the shared file-delivery helper so spreadsheet columns, accents and mobile downloads remain consistent.
 
@@ -24,3 +24,4 @@
 - Keep homepage banners separate from professional banners: managers manage `banners_home` and private `banners-home` uploads; the public read-only `banners-home` function exposes only active artwork through signed URLs (or seeded Lovable Assets URLs) so anonymous visitors can see the homepage without public buckets.
 - Detect global destination upgrades transactionally from sales using a seeded high-water mark; wake a private email outbox on enqueue and use hourly failure reconciliation and provider idempotency so old achievements and successful deliveries are not repeated.
 - Sort company lists and company-level report rows alphabetically with the shared `ordenarPorNome` helper in `src/lib/ordenar.ts`, because operators scan long company lists by name; professional rankings keep their points order.
+- Compute campaign points from summed sales totals via `pontosDoTotal` in `src/lib/pontuacao.ts` (and `FLOOR(SUM(valor_venda)/1000)` in SQL), bill monthly point advances on full sales value, and split end-of-campaign closing balances by each company's sales share so fractional sales are not lost per entry.

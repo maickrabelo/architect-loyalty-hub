@@ -239,6 +239,13 @@
       "when": 1796152592121,
       "tag": "0033_ultimos_upgrades_por_data_lancamento",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796481176253,
+      "tag": "0034_pontuacao_total_vendas_e_cobranca_proporcional",
+      "breakpoints": true
     }
   ]
 }

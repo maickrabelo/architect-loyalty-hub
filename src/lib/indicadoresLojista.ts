@@ -1,4 +1,5 @@
 import type { RankingLinha } from "./rankingCsv";
+import { pontosDoTotal } from "./pontuacao";
 
 export type VendaIndicador = {
   arquiteto_id: string;
@@ -16,7 +17,7 @@ export function indicadoresDaLoja(vendas: VendaIndicador[], profissionais: { id:
   for (const v of daCampanha) {
     const linha = ranking.get(v.arquiteto_id) ?? { id: v.arquiteto_id, nome: nomes.get(v.arquiteto_id) ?? "Profissional", vendas: 0, pontos: 0, empresas: 1 };
     linha.vendas = Number(linha.vendas) + Number(v.valor_venda);
-    linha.pontos = Number(linha.pontos) + Number(v.pontos_calculados);
+    linha.pontos = pontosDoTotal(linha.vendas);
     ranking.set(linha.id, linha);
   }
   return { vendas: daCampanha, ranking: [...ranking.values()].sort((a, b) => Number(b.pontos) - Number(a.pontos) || Number(b.vendas) - Number(a.vendas) || a.nome.localeCompare(b.nome, "pt-BR")) };

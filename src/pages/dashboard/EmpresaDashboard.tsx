@@ -41,6 +41,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ExportarProfissionais } from "@/components/ExportarProfissionais";
 import { Switch } from "@/components/ui/switch";
 import { indicadoresDaLoja, selecionarIndicadores, type IndicadoresLojista } from "@/lib/indicadoresLojista";
+import { pontosDoTotal } from "@/lib/pontuacao";
 
 const EmpresaDashboard = () => {
   const navigate = useNavigate();
@@ -73,7 +74,7 @@ const EmpresaDashboard = () => {
   const mesAtual = format(new Date(), "yyyy-MM");
   const vendasMesIndicadores = indicadores.vendas.filter(v => v.data_venda.startsWith(mesAtual));
   const totalMesIndicadores = vendasMesIndicadores.reduce((s, v) => s + Number(v.valor_venda), 0);
-  const pontosMesIndicadores = vendasMesIndicadores.reduce((s, v) => s + Number(v.pontos_calculados), 0);
+  const pontosMesIndicadores = pontosDoTotal(totalMesIndicadores);
   const profissionaisIndicadores = indicadores.ranking.map(r => ({ id: r.id, nome: r.nome, vendasTotal: Number(r.vendas), pontosTotal: Number(r.pontos) }));
   // Financeiro oculto no painel da empresa por enquanto (pedido do Maick, 06/10/2026) — mudar para true para reexibir
   const mostrarFinanceiro = true;
@@ -96,10 +97,7 @@ const EmpresaDashboard = () => {
     }
   }, [user, userRole, authLoading, navigate]);
 
-  // Função para calcular pontos baseado em valor de vendas (R$ 1.000 = 1 ponto)
-  const calcularPontos = (valorVendas: number) => {
-    return Math.floor(valorVendas / 1000);
-  };
+  const calcularPontos = pontosDoTotal;
 
   // Mutation para lançar venda
   const lancarVendaMutation = useMutation({

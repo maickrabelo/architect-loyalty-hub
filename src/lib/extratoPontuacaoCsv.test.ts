@@ -12,16 +12,16 @@ const venda: VendaExtrato = {
 };
 
 describe("extrato pessoal de pontuação", () => {
-  test("preserva os pontos registrados, sem recalcular pelo valor da venda", () => {
+  test("calcula o total de pontos sobre o valor somado das vendas", () => {
     const csv = gerarExtratoPontuacaoCsv([venda, { ...venda, pontos_calculados: 3 }]);
     expect(csv).toContain('"1999,99";"3"');
-    expect(csv).toContain('"TOTAL";"";"";"";"3999,98";"4"');
+    expect(csv).toContain('"TOTAL";"";"";"";"3999,98";"3"');
   });
 
   test("exporta todas as vendas fornecidas, não apenas uma página", () => {
     const csv = gerarExtratoPontuacaoCsv(Array.from({ length: 20 }, () => venda));
     expect(csv.split("\r\n").filter(Boolean)).toHaveLength(22);
-    expect(csv).toContain('"39999,80";"20"');
+    expect(csv).toContain('"39999,80";"39"');
   });
 
   test("mantém datas, centavos, acentos e separação compatíveis com planilhas brasileiras", () => {
