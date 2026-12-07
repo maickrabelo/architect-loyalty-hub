@@ -39,4 +39,6 @@
 - [x] Investigar Glendha Luz: perfil original caiu para 244 pontos e duplicado ficou com parte das vendas; dados originais confirmam 474 pontos antes da execução.
 - [x] Rastrear a origem: execução da rotina antiga às 17h55 gerou 3.276 vendas, 113 perfis e quatro empresas duplicadas, substituiu vendas de 12 empresas e disparou 640 avisos já enviados.
 - [x] Desativar no painel e no servidor a rotina antiga; botão removido, compilação validada e servidor retornando bloqueio HTTP 410.
+- [x] Unificar os dois cadastros da Glendha Luz no perfil original: seis vendas detalhadas restauradas, 27 resumos repetidos removidos e conta duplicada excluída; total validado em R$ 474.496,39 e 474 pontos, sem novos avisos pendentes.
+- [x] Auditar todos os profissionais com cadastros homônimos: restam 111 duplicidades confirmadas da mesma execução, todas sem acesso ao perfil duplicado; fluxos de cadastro e sincronização revisados.
 - [ ] Restaurar as vendas reais e remover os registros da execução indevida; depende da planilha geral atualizada para não perder lançamentos posteriores às cargas originais.
