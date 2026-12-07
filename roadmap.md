@@ -41,5 +41,5 @@
 - [x] Desativar no painel e no servidor a rotina antiga; botão removido, compilação validada e servidor retornando bloqueio HTTP 410.
 - [x] Unificar os dois cadastros da Glendha Luz no perfil original: seis vendas detalhadas restauradas, 27 resumos repetidos removidos e conta duplicada excluída; total validado em R$ 474.496,39 e 474 pontos, sem novos avisos pendentes.
 - [x] Auditar todos os profissionais com cadastros homônimos: restam 111 duplicidades confirmadas da mesma execução, todas sem acesso ao perfil duplicado; fluxos de cadastro e sincronização revisados.
-- [ ] Unificar France Helen (autorizado): recuperar 20 vendas detalhadas comprovadas, manter as sete vendas originais e o acesso existente; arquivar o perfil duplicado sem apagar os avisos enviados e validar 714 pontos.
+- [x] Unificar France Helen: 20 vendas detalhadas restauradas e sete preservadas; 27 vendas, R$ 714.058,23 e 714 pontos no acesso original, validados no painel, extrato e leituras autenticadas do ranking/lista; 63 resumos indevidos removidos, perfil duplicado arquivado e avisos enviados/faturas/saldos intactos; 11 testes passaram.
 - [ ] Restaurar as vendas reais e remover os registros da execução indevida; depende da planilha geral atualizada para não perder lançamentos posteriores às cargas originais.
