@@ -2,6 +2,18 @@ import { describe, expect, test } from "bun:test";
 import { calcularRateioFechamento, cobrancaMensalPontos, pontosDoTotal } from "./pontuacao";
 
 describe("regras de pontuação e cobrança", () => {
+  test("France Helen mantém 714 pontos nas vendas comprovadas, incluindo dezembro", () => {
+    const vendasComprovadas = [
+      27194.4, 16578.8, 11000, 30000, 125000, 56300, 113000, 1107.38,
+      2880, 7790, 15450, 77169.73, 7000, 11536.8, 7566.8, 7911.85,
+      29800, 6300, 4500, 12663, 6000, 10400, 102148.56, 671.5,
+      7500, 8939.41, 7650,
+    ];
+    const total = vendasComprovadas.reduce((soma, valor) => soma + valor, 0);
+    expect(total).toBeCloseTo(714058.23, 2);
+    expect(pontosDoTotal(total)).toBe(714);
+  });
+
   test("Lorena com R$ 5.004.168,80 em vendas soma 5.004 pontos no total", () => {
     expect(pontosDoTotal(5_004_168.8)).toBe(5004);
     expect(pontosDoTotal(0)).toBe(0);
