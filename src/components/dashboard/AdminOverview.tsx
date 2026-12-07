@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -50,32 +50,6 @@ export default function AdminOverview() {
       if (error) throw error;
       return data as Overview;
     },
-  });
-
-  const importar = useMutation({
-    mutationFn: async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error("Sessão expirada");
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/importar-dados-excel`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Erro na importação");
-      return json;
-    },
-    onSuccess: (json) => {
-      toast.success(`Importação concluída: ${json.summary.empresas} lojistas, ${json.summary.profissionais} profissionais, ${json.summary.vendas} vendas`);
-      // Baixar CSV de credenciais
-      const csv = ["tipo,nome,email,senha", ...json.credenciais.map((c: any) => `${c.tipo},"${c.nome.replace(/"/g,'""')}",${c.email},${c.senha}`)].join("\n");
-      const blob = new Blob([csv], { type: "text/csv" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url; a.download = "credenciais-conexao.csv"; a.click();
-      URL.revokeObjectURL(url);
-      refetch();
-    },
-    onError: (e: any) => toast.error(e.message),
   });
 
   // Prepara dados para gráfico de barras empilhadas por empresa/mes
@@ -144,10 +118,6 @@ export default function AdminOverview() {
       <div className="flex flex-wrap gap-3 justify-end">
         <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
           <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} /> Atualizar
-        </Button>
-        <Button variant="premium" onClick={() => importar.mutate()} disabled={importar.isPending}>
-          <Download className="mr-2 h-4 w-4" />
-          {importar.isPending ? "Importando..." : "Importar dados do Excel"}
         </Button>
       </div>
 
