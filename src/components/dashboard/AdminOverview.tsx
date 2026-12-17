@@ -123,7 +123,7 @@ export default function AdminOverview() {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <KPI icon={<DollarSign />} label="Total vendido" value={fmtBRL(Number(k.total_vendas))} />
+        <KPI icon={<DollarSign />} label="Total vendido" value={`R$ ${Number(k.total_vendas).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} />
         <KPI icon={<Award />} label="Pontos distribuídos" value={Number(k.total_pontos).toLocaleString("pt-BR")} />
         <KPI icon={<Building2 />} label="Lojistas" value={String(k.lojistas)} />
         <KPI icon={<Users />} label="Profissionais" value={`${k.arquitetos_pontuados}/${k.arquitetos}`} sub="pontuados / cadastrados" />

@@ -10,12 +10,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { usePaginacao, PaginacaoControles } from "@/components/Paginacao";
 import { exportarCSV } from "@/hooks/useFinanceiro";
 import { ProfessionalName } from "@/components/ProfessionalAvatar";
-import { pontosDoTotal } from "@/lib/pontuacao";
+import { semLojasDemo, totalizarVendas } from "@/lib/vendasTotais";
 
 type Venda = {
   id: string; empresa_id: string; arquiteto_id: string; valor_venda: number; pontos_calculados: number;
   data_venda: string; nota_fiscal: string | null; descricao: string | null; cliente_nome: string | null;
-  empresas: { nome: string } | null;
+  empresas: { nome: string; demo: boolean } | null;
 };
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -36,15 +36,16 @@ export default function VendasDetalhe({ empresaId, mes }: { empresaId?: string; 
       const all: Venda[] = [];
       for (let from = 0; ; from += 1000) {
         let q = supabase.from("vendas")
-          .select("id,empresa_id,arquiteto_id,valor_venda,pontos_calculados,data_venda,nota_fiscal,descricao,cliente_nome,empresas(nome)")
-          .order("data_venda", { ascending: false }).range(from, from + 999);
-        if (empresaId) q = q.eq("empresa_id", empresaId);
+          .select("id,empresa_id,arquiteto_id,valor_venda,pontos_calculados,data_venda,nota_fiscal,descricao,cliente_nome,empresas!inner(nome,demo)")
+          .order("data_venda", { ascending: false }).order("id").range(from, from + 999);
+        // Visão consolidada (gestor/financeiro) ignora lojas de teste, como a Visão Geral.
+        q = empresaId ? q.eq("empresa_id", empresaId) : q.eq("empresas.demo", false);
         const { data, error } = await q;
         if (error) throw error;
         all.push(...((data || []) as any));
         if (!data || data.length < 1000) break;
       }
-      return all;
+      return empresaId ? all : semLojasDemo(all);
     },
   });
 
@@ -84,18 +85,13 @@ export default function VendasDetalhe({ empresaId, mes }: { empresaId?: string; 
     (!fim || v.data_venda <= fim)
   ), [vendas, fEmpresa, fProf, inicio, fim]);
 
-  const totalValor = filtradas.reduce((s, v) => s + Number(v.valor_venda), 0);
-
-  const composicao = useMemo(() => {
-    const m = new Map<string, { id: string; nome: string; vendas: number; valor: number; pontos: number }>();
-    filtradas.forEach(v => {
-      const r = m.get(v.arquiteto_id) ?? { id: v.arquiteto_id, nome: nomeProf.get(v.arquiteto_id) ?? "—", vendas: 0, valor: 0, pontos: 0 };
-      r.vendas++; r.valor += Number(v.valor_venda); r.pontos = pontosDoTotal(r.valor);
-      m.set(v.arquiteto_id, r);
-    });
-    return [...m.values()].sort((a, b) => b.pontos - a.pontos);
-  }, [filtradas, nomeProf]);
-  const totalPontos = composicao.reduce((s, c) => s + c.pontos, 0);
+  const totais = useMemo(() => totalizarVendas(filtradas), [filtradas]);
+  const totalValor = totais.totalValor;
+  const totalPontos = totais.totalPontos;
+  const composicao = useMemo(
+    () => totais.porProfissional.map(r => ({ ...r, nome: nomeProf.get(r.id) ?? "—" })),
+    [totais, nomeProf],
+  );
 
   const pag = usePaginacao(filtradas, 15);
   const pagComp = usePaginacao(composicao, 10);
