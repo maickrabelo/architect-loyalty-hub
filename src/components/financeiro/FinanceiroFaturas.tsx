@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Download, RefreshCw, Loader2, Plus, CalendarIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useFaturas, formatBRL, labelMes, exportarCSV } from "@/hooks/useFinanceiro";
+import { useFaturas, useCaixa, formatBRL, labelMes, exportarCSV } from "@/hooks/useFinanceiro";
 import { statusBadge } from "./FinanceiroResumo";
 import BoletosFatura from "./BoletosFatura";
 import { ordenarPorNome } from "@/lib/ordenar";
@@ -21,11 +21,15 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { pagamentoFaturaSchema } from "@/lib/pagamentoFatura";
+import { periodoVencimentoFaturas } from "@/lib/mesFaturas";
 
 const dataBR = (d?: string | null) => (d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—");
 
 const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: boolean }) => {
-  const { data: faturas = [], isLoading } = useFaturas(mes);
+  const { data: faturas = [], isLoading } = useFaturas(mes, "vencimento");
+  const { referencia } = periodoVencimentoFaturas(mes);
+  const { data: caixaReferencia } = useCaixa(referencia);
+  const geracaoBloqueada = caixaFechado || caixaReferencia?.status === "fechado";
   const queryClient = useQueryClient();
   const [busca, setBusca] = useState("");
   const [pagamento, setPagamento] = useState<any>(null);
@@ -80,7 +84,7 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
 
   const gerar = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.rpc("gerar_faturas_mes", { _mes: mes });
+      const { data, error } = await supabase.rpc("gerar_faturas_mes", { _mes: referencia });
       if (error) throw error;
       return data;
     },
@@ -135,7 +139,7 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
             <Button size="sm" variant="outline" onClick={() => setManual({ empresa: "", tipo: "mensalidade", valor: "", vencimento: "", descricao: "" })}>
               <Plus className="h-4 w-4 mr-2" /> Fatura manual
             </Button>
-            <Button size="sm" onClick={() => gerar.mutate()} disabled={gerar.isPending || caixaFechado}>
+            <Button size="sm" onClick={() => gerar.mutate()} disabled={gerar.isPending || geracaoBloqueada}>
               {gerar.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}
               Gerar / atualizar faturas
             </Button>
@@ -163,8 +167,9 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
             </Button>
           </div>
         </div>
-        {caixaFechado && (
-          <p className="text-xs text-muted-foreground">Caixa deste mês está fechado — reabra para gerar faturas novamente.</p>
+        <p className="text-xs text-muted-foreground">Faturas com vencimento em {labelMes(mes)}. A geração automática usa as vendas de {labelMes(referencia)}; as datas e os valores existentes não são alterados pela seleção do mês.</p>
+        {geracaoBloqueada && (
+          <p className="text-xs text-muted-foreground">Caixa do mês selecionado ou da referência está fechado — reabra para gerar faturas novamente.</p>
         )}
         <Input placeholder="Buscar empresa..." value={busca} onChange={(e) => setBusca(e.target.value)} className="max-w-xs" />
       </CardHeader>

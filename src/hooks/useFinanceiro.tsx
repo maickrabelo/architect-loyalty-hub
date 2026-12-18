@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ordenarPorNome, porNome } from "@/lib/ordenar";
+import { periodoVencimentoFaturas } from "@/lib/mesFaturas";
 
 export const mesAtual = () => new Date().toISOString().slice(0, 7);
 
@@ -53,15 +54,18 @@ export const useEmpresasFinanceiro = () =>
     },
   });
 
-export const useFaturas = (mes?: string) =>
+export const useFaturas = (mes?: string, criterio: "referencia" | "vencimento" = "referencia") =>
   useQuery({
-    queryKey: ["faturas", mes ?? "todas"],
+    queryKey: ["faturas", mes ?? "todas", criterio],
     queryFn: async () => {
       let q = supabase
         .from("faturas")
         .select("*, empresas(nome)")
         .order("mes", { ascending: false });
-      if (mes) q = q.eq("mes", mes);
+      if (mes && criterio === "vencimento") {
+        const periodo = periodoVencimentoFaturas(mes);
+        q = q.gte("vencimento", periodo.inicio).lt("vencimento", periodo.fimExclusivo);
+      } else if (mes) q = q.eq("mes", mes);
       const { data, error } = await q;
       if (error) throw error;
       const linhas = data || [];
