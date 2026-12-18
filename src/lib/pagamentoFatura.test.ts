@@ -14,4 +14,9 @@ describe("data do pagamento", () => {
     expect(pagamentoFaturaSchema.safeParse({ ...base, valor: -1 }).success).toBe(false);
     expect(pagamentoFaturaSchema.safeParse({ ...base, valor: 1.234 }).success).toBe(false);
   });
+  it("aceita integralmente o recebimento com juros de R$ 1.702,00", () => {
+    expect(pagamentoFaturaSchema.parse({ ...base, valor: 1702, data: "2026-10-30" })).toEqual({
+      ...base, valor: 1702, data: "2026-10-30",
+    });
+  });
 });

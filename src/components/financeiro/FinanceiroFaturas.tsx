@@ -310,6 +310,7 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
             <div className="space-y-2">
               <Label htmlFor="valor-recebido">Valor recebido</Label>
               <Input id="valor-recebido" type="number" min="0.01" step="0.01" value={valorPago} onChange={(e) => setValorPago(e.target.value)} />
+              <p className="text-xs text-muted-foreground">Pode incluir juros e superar o saldo devedor. O valor recebido será registrado integralmente.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="data-pagamento">Data do pagamento</Label>

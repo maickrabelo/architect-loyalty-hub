@@ -260,6 +260,13 @@
       "when": 1797615790153,
       "tag": "0036_registrar_pagamento_fatura_com_data",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797618402716,
+      "tag": "0037_permitir_pagamento_fatura_com_juros",
+      "breakpoints": true
     }
   ]
 }
