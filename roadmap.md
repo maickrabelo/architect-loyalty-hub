@@ -45,3 +45,5 @@
 - [ ] Restaurar as vendas reais e remover os registros da execução indevida; depende da planilha geral atualizada para não perder lançamentos posteriores às cargas originais.
 
 - [x] Liberar a Casa Decor sem baixa de faturas: exceção registrada, testes de repetição e revogação manual passaram; liberação persistiu após recarregar o financeiro com conta de teste.
+
+- [x] Solicitar data no registro de pagamento: janela e tabela verificadas no navegador com pagamento simulado; testes transacionais de data, pagamento parcial e quitação passaram sem deixar lançamentos reais; compilação OK.

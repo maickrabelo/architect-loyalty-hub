@@ -253,6 +253,13 @@
       "when": 1797615623125,
       "tag": "0035_liberacao_excepcional_bloqueio_automatico",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797615790153,
+      "tag": "0036_registrar_pagamento_fatura_com_data",
+      "breakpoints": true
     }
   ]
 }

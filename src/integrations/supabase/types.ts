@@ -1532,6 +1532,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      registrar_pagamento_fatura: {
+        Args: { _data: string; _fatura_id: string; _valor: number }
+        Returns: undefined
+      }
       test_upgrade_email_rules: {
         Args: Record<PropertyKey, never>
         Returns: Json

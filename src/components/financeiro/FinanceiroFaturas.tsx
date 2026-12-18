@@ -9,13 +9,18 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Download, RefreshCw, Loader2, Plus } from "lucide-react";
+import { Download, RefreshCw, Loader2, Plus, CalendarIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFaturas, formatBRL, labelMes, exportarCSV } from "@/hooks/useFinanceiro";
 import { statusBadge } from "./FinanceiroResumo";
 import BoletosFatura from "./BoletosFatura";
 import { ordenarPorNome } from "@/lib/ordenar";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { pagamentoFaturaSchema } from "@/lib/pagamentoFatura";
 
 const dataBR = (d?: string | null) => (d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—");
 
@@ -26,6 +31,8 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
   const [pagamento, setPagamento] = useState<any>(null);
   const [boletosDe, setBoletosDe] = useState<any>(null);
   const [valorPago, setValorPago] = useState("");
+  const [dataPagamento, setDataPagamento] = useState<Date | undefined>();
+  const [calendarioAberto, setCalendarioAberto] = useState(false);
   const [manual, setManual] = useState<null | { empresa: string; tipo: string; valor: string; vencimento: string; descricao: string }>(null);
 
   const { data: empresas = [] } = useQuery({
@@ -85,46 +92,25 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
   });
 
   const registrarPagamento = useMutation({
-    mutationFn: async ({ fatura, valor }: { fatura: any; valor: number }) => {
-      const total = Number(fatura.valor_total);
-      const pago = Number(fatura.valor_pago) + valor;
-      const status = pago >= total ? "paga" : pago > 0 ? "parcial" : fatura.status;
-      const { error } = await supabase
-        .from("faturas")
-        .update({ valor_pago: pago, status, pago_em: status === "paga" ? new Date().toISOString().slice(0, 10) : null })
-        .eq("id", fatura.id);
-      if (error) throw error;
-
-      const { error: e2 } = await supabase.from("movimentacoes_financeiras").insert({
-        mes,
-        tipo: "recebimento",
-        categoria: "fatura",
-        descricao: `Recebimento fatura ${labelMes(mes)} - ${fatura.empresas?.nome}`,
-        valor,
-        empresa_id: fatura.empresa_id,
-        fatura_id: fatura.id,
+    mutationFn: async () => {
+      const entrada = pagamentoFaturaSchema.safeParse({
+        faturaId: pagamento?.id,
+        valor: Number(valorPago),
+        data: dataPagamento ? format(dataPagamento, "yyyy-MM-dd") : "",
       });
-      if (e2) throw e2;
-
-      if (status === "paga") {
-        const { data: pendentes } = await supabase
-          .from("faturas")
-          .select("id")
-          .eq("empresa_id", fatura.empresa_id)
-          .in("status", ["vencida", "parcial"]);
-        if (!pendentes || pendentes.length === 0) {
-          await supabase.rpc("definir_bloqueio_empresa", {
-            _empresa_id: fatura.empresa_id,
-            _bloquear: false,
-            _justificativa: `Liberação automática após quitação da fatura de ${labelMes(mes)}`,
-          });
-        }
-      }
+      if (!entrada.success) throw new Error(entrada.error.issues[0].message);
+      const { error } = await supabase.rpc("registrar_pagamento_fatura", {
+        _fatura_id: entrada.data.faturaId,
+        _valor: entrada.data.valor,
+        _data: entrada.data.data,
+      });
+      if (error) throw error;
     },
     onSuccess: () => {
       toast.success("Pagamento registrado");
       setPagamento(null);
       setValorPago("");
+      setDataPagamento(undefined);
       invalidate();
       queryClient.invalidateQueries({ queryKey: ["movimentacoes", mes] });
       queryClient.invalidateQueries({ queryKey: ["empresas-financeiro"] });
@@ -164,6 +150,7 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
                     mes: f.mes,
                     total: f.valor_total,
                     pago: f.valor_pago,
+                    ultimo_pagamento: f.pago_em ?? "",
                     vencimento_mensalidade: f.vencimento_mensalidade ?? f.vencimento,
                     vencimento_pontos: f.vencimento,
                     vencimento_extras: f.vencimento_extras ?? f.vencimento,
@@ -188,6 +175,7 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
               <TableHead>Empresa</TableHead>
               <TableHead className="text-right">Total</TableHead>
               <TableHead className="text-right">Pago</TableHead>
+              <TableHead>Último pagamento</TableHead>
               <TableHead className="text-right">Saldo</TableHead>
               <TableHead>Venc. mensalidade</TableHead>
               <TableHead>Venc. pontos (50%)</TableHead>
@@ -197,9 +185,9 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading && <TableRow><TableCell colSpan={9} className="py-8 text-center text-muted-foreground">Carregando...</TableCell></TableRow>}
+            {isLoading && <TableRow><TableCell colSpan={10} className="py-8 text-center text-muted-foreground">Carregando...</TableCell></TableRow>}
             {!isLoading && filtradas.length === 0 && (
-              <TableRow><TableCell colSpan={9} className="py-8 text-center text-muted-foreground">Nenhuma fatura. Clique em "Gerar / atualizar faturas".</TableCell></TableRow>
+              <TableRow><TableCell colSpan={10} className="py-8 text-center text-muted-foreground">Nenhuma fatura. Clique em "Gerar / atualizar faturas".</TableCell></TableRow>
             )}
             {filtradas.map((f: any) => (
               <TableRow key={f.id}>
@@ -213,6 +201,7 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
                 </TableCell>
                 <TableCell className="text-right">{formatBRL(Number(f.valor_total))}</TableCell>
                 <TableCell className="text-right">{formatBRL(Number(f.valor_pago))}</TableCell>
+                <TableCell className="whitespace-nowrap">{dataBR(f.pago_em)}</TableCell>
                 <TableCell className="text-right">{formatBRL(Number(f.valor_total) - Number(f.valor_pago))}</TableCell>
                 <TableCell>{dataBR(f.vencimento_mensalidade ?? f.vencimento)}</TableCell>
                 <TableCell>{dataBR(f.vencimento)}</TableCell>
@@ -228,6 +217,8 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
                     disabled={f.status === "paga"}
                     onClick={() => {
                       setPagamento(f);
+                      setDataPagamento(new Date());
+                      setCalendarioAberto(false);
                       setValorPago(String(Number(f.valor_total) - Number(f.valor_pago)));
                     }}
                   >
@@ -313,15 +304,34 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
               Saldo devedor: {formatBRL(Number(pagamento?.valor_total ?? 0) - Number(pagamento?.valor_pago ?? 0))}
             </p>
             <div className="space-y-2">
-              <Label>Valor recebido</Label>
-              <Input type="number" step="0.01" value={valorPago} onChange={(e) => setValorPago(e.target.value)} />
+              <Label htmlFor="valor-recebido">Valor recebido</Label>
+              <Input id="valor-recebido" type="number" min="0.01" step="0.01" value={valorPago} onChange={(e) => setValorPago(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="data-pagamento">Data do pagamento</Label>
+              <Popover open={calendarioAberto} onOpenChange={setCalendarioAberto}>
+                <PopoverTrigger asChild>
+                  <Button id="data-pagamento" aria-label="Data do pagamento" variant="outline" className="w-full justify-start font-normal">
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {dataPagamento ? format(dataPagamento, "dd/MM/yyyy") : "Selecione a data"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-auto p-0 pointer-events-auto">
+                  <Calendar mode="single" locale={ptBR} selected={dataPagamento} defaultMonth={dataPagamento}
+                    onSelect={(data) => { setDataPagamento(data); setCalendarioAberto(false); }}
+                    initialFocus className="pointer-events-auto" />
+                </PopoverContent>
+              </Popover>
+              <p className="text-xs text-muted-foreground">Informe quando o pagamento foi recebido. A tabela mostra a data do último pagamento registrado, inclusive parcial.</p>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPagamento(null)}>Cancelar</Button>
             <Button
-              disabled={registrarPagamento.isPending || !Number(valorPago)}
-              onClick={() => registrarPagamento.mutate({ fatura: pagamento, valor: Number(valorPago) })}
+              disabled={registrarPagamento.isPending || !pagamentoFaturaSchema.safeParse({
+                faturaId: pagamento?.id, valor: Number(valorPago), data: dataPagamento ? format(dataPagamento, "yyyy-MM-dd") : "",
+              }).success}
+              onClick={() => registrarPagamento.mutate()}
             >
               Confirmar
             </Button>
