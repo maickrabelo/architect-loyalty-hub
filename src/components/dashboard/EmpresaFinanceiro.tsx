@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatBRL, labelMes, listaMeses } from "@/hooks/useFinanceiro";
 import { LinhaBoleto, statusBoleto } from "@/components/financeiro/BoletosFatura";
+import { nomesTipoFatura, tipoFatura, totalFaturasMes } from "@/lib/tipoFatura";
 
 const statusCor = (status: string) =>
   ({
@@ -81,7 +82,7 @@ const EmpresaFinanceiro = ({ empresaId }: { empresaId: string }) => {
     enabled: !!empresaId,
   });
 
-  const faturaMes: any = faturas.find((f: any) => f.mes === mes);
+  const totalDoMes = totalFaturasMes(faturas, mes);
 
   return (
     <div className="space-y-6">
@@ -92,6 +93,7 @@ const EmpresaFinanceiro = ({ empresaId }: { empresaId: string }) => {
             <TableHeader>
               <TableRow>
                 <TableHead>Mês</TableHead>
+                <TableHead>Tipo</TableHead>
                 <TableHead className="text-right">Pontos</TableHead>
                 <TableHead className="text-right">Mensalidade</TableHead>
                 <TableHead className="text-right">Pontos (mês)</TableHead>
@@ -105,18 +107,19 @@ const EmpresaFinanceiro = ({ empresaId }: { empresaId: string }) => {
             </TableHeader>
             <TableBody>
               {faturas.length === 0 && (
-                <TableRow><TableCell colSpan={10} className="py-8 text-center text-muted-foreground">Nenhuma fatura emitida.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={11} className="py-8 text-center text-muted-foreground">Nenhuma fatura emitida.</TableCell></TableRow>
               )}
               {faturas.map((f: any) => (
                 <TableRow key={f.id}>
                   <TableCell className="font-medium">{labelMes(f.mes)}</TableCell>
+                  <TableCell>{nomesTipoFatura[tipoFatura(f)]}</TableCell>
                   <TableCell className="text-right">{Number(f.pontos).toLocaleString("pt-BR")}</TableCell>
                   <TableCell className="text-right">{formatBRL(Number(f.valor_mensalidade))}</TableCell>
                   <TableCell className="text-right">{formatBRL(Number(f.valor_pontos_mes))}</TableCell>
                   <TableCell className="text-right">{formatBRL(Number(f.valor_extras))}</TableCell>
                   <TableCell className="text-right font-semibold">{formatBRL(Number(f.valor_total))}</TableCell>
-                  <TableCell>{dataBR(f.vencimento_mensalidade ?? f.vencimento)}</TableCell>
-                  <TableCell>{dataBR(f.vencimento)}</TableCell>
+                  <TableCell>{Number(f.valor_mensalidade) > 0 ? dataBR(f.vencimento_mensalidade ?? f.vencimento) : "—"}</TableCell>
+                  <TableCell>{Number(f.valor_pontos_mes) > 0 ? dataBR(f.vencimento) : "—"}</TableCell>
                   <TableCell>{Number(f.valor_extras) > 0 ? dataBR(f.vencimento_extras ?? f.vencimento) : "—"}</TableCell>
                   <TableCell><Badge variant="outline" className={statusCor(f.status)}>{f.status}</Badge></TableCell>
                 </TableRow>
@@ -189,7 +192,7 @@ const EmpresaFinanceiro = ({ empresaId }: { empresaId: string }) => {
                     ))}
                     <TableRow>
                       <TableCell className="font-semibold">Total</TableCell>
-                      <TableCell className="text-right font-semibold">{formatBRL(Number(faturaMes?.valor_total ?? relatorio.empresa?.valor_total ?? 0))}</TableCell>
+                      <TableCell className="text-right font-semibold">{formatBRL(totalDoMes)}</TableCell>
                     </TableRow>
                   </TableBody>
                 </Table>

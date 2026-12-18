@@ -649,8 +649,10 @@ export type Database = {
           pago_em: string | null
           pontos: number
           status: string
+          tipo_cobranca: string
           tipo_manual: string | null
           updated_at: string
+          valor_editado: boolean
           valor_extras: number
           valor_mensalidade: number
           valor_pago: number
@@ -672,8 +674,10 @@ export type Database = {
           pago_em?: string | null
           pontos?: number
           status?: string
+          tipo_cobranca?: string
           tipo_manual?: string | null
           updated_at?: string
+          valor_editado?: boolean
           valor_extras?: number
           valor_mensalidade?: number
           valor_pago?: number
@@ -694,8 +698,10 @@ export type Database = {
           pago_em?: string | null
           pontos?: number
           status?: string
+          tipo_cobranca?: string
           tipo_manual?: string | null
           updated_at?: string
+          valor_editado?: boolean
           valor_extras?: number
           valor_mensalidade?: number
           valor_pago?: number

@@ -61,14 +61,19 @@ export const useFaturas = (mes?: string, criterio: "referencia" | "vencimento" =
       let q = supabase
         .from("faturas")
         .select("*, empresas(nome)")
-        .order("mes", { ascending: false });
+        .order("mes", { ascending: false })
+        .order("id");
       if (mes && criterio === "vencimento") {
         const periodo = periodoVencimentoFaturas(mes);
         q = q.gte("vencimento", periodo.inicio).lt("vencimento", periodo.fimExclusivo);
       } else if (mes) q = q.eq("mes", mes);
-      const { data, error } = await q;
-      if (error) throw error;
-      const linhas = data || [];
+      const linhas: any[] = [];
+      for (;;) {
+        const { data, error } = await q.range(linhas.length, linhas.length + 499);
+        if (error) throw error;
+        if (!data?.length) break;
+        linhas.push(...data);
+      }
       return [...linhas].sort(
         (a, b) =>
           (b.mes ?? "").localeCompare(a.mes ?? "") || porNome(a.empresas?.nome, b.empresas?.nome),

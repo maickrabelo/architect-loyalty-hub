@@ -22,6 +22,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { pagamentoFaturaSchema } from "@/lib/pagamentoFatura";
 import { filtrarFaturasPorVencimento, periodoVencimentoFaturas } from "@/lib/mesFaturas";
+import { nomesTipoFatura, tipoFatura } from "@/lib/tipoFatura";
 
 const dataBR = (d?: string | null) => (d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—");
 
@@ -78,7 +79,9 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["faturas"] });
     queryClient.invalidateQueries({ queryKey: ["saldo-campanha"] });
-    queryClient.invalidateQueries({ queryKey: ["caixa", mes] });
+    queryClient.invalidateQueries({ queryKey: ["caixa"] });
+    queryClient.invalidateQueries({ queryKey: ["empresa-faturas"] });
+    queryClient.invalidateQueries({ queryKey: ["empresa-relatorio"] });
   };
 
   const gerar = useMutation({
@@ -124,6 +127,7 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
 
   const filtradas = ordenarPorNome(
     filtrarFaturasPorVencimento(faturas, mes).filter((f: any) =>
+      (Number(f.valor_total) > 0 || Number(f.valor_pago) > 0) &&
       (f.empresas?.nome ?? "").toLowerCase().includes(busca.toLowerCase()),
     ),
     (f: any) => f.empresas?.nome,
@@ -150,6 +154,7 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
                   `faturas-${mes}`,
                   filtradas.map((f: any) => ({
                     empresa: f.empresas?.nome,
+                    tipo: nomesTipoFatura[tipoFatura(f)],
                     mes: f.mes,
                     total: f.valor_total,
                     pago: f.valor_pago,
@@ -167,6 +172,7 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
           </div>
         </div>
         <p className="text-xs text-muted-foreground">Faturas com vencimento em {labelMes(mes)}. A geração automática usa as vendas de {labelMes(referencia)}; as datas e os valores existentes não são alterados pela seleção do mês.</p>
+        <p className="text-xs text-muted-foreground">Mensalidade, pontos e extras têm controle separado. Faturas antigas com recebimento ou de caixa fechado preservam o histórico conjunto. Valores editados não são sobrescritos ao atualizar.</p>
         {geracaoBloqueada && (
           <p className="text-xs text-muted-foreground">Caixa do mês selecionado ou da referência está fechado — reabra para gerar faturas novamente.</p>
         )}
@@ -177,21 +183,20 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
           <TableHeader>
             <TableRow>
               <TableHead>Empresa</TableHead>
+              <TableHead>Tipo</TableHead>
               <TableHead className="text-right">Total</TableHead>
               <TableHead className="text-right">Pago</TableHead>
               <TableHead>Último pagamento</TableHead>
               <TableHead className="text-right">Saldo</TableHead>
-              <TableHead>Venc. mensalidade</TableHead>
-              <TableHead>Venc. pontos (50%)</TableHead>
-              <TableHead>Venc. extras</TableHead>
+              <TableHead>Vencimento</TableHead>
               <TableHead>Status</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading && <TableRow><TableCell colSpan={10} className="py-8 text-center text-muted-foreground">Carregando...</TableCell></TableRow>}
+            {isLoading && <TableRow><TableCell colSpan={9} className="py-8 text-center text-muted-foreground">Carregando...</TableCell></TableRow>}
             {!isLoading && filtradas.length === 0 && (
-              <TableRow><TableCell colSpan={10} className="py-8 text-center text-muted-foreground">Nenhuma fatura. Clique em "Gerar / atualizar faturas".</TableCell></TableRow>
+              <TableRow><TableCell colSpan={9} className="py-8 text-center text-muted-foreground">Nenhuma fatura. Clique em "Gerar / atualizar faturas".</TableCell></TableRow>
             )}
             {filtradas.map((f: any) => (
               <TableRow key={f.id}>
@@ -203,17 +208,20 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
                     </Badge>
                   )}
                 </TableCell>
+                <TableCell><Badge variant="outline">{nomesTipoFatura[tipoFatura(f)]}</Badge></TableCell>
                 <TableCell className="text-right">{formatBRL(Number(f.valor_total))}</TableCell>
                 <TableCell className="text-right">{formatBRL(Number(f.valor_pago))}</TableCell>
                 <TableCell className="whitespace-nowrap">{dataBR(f.pago_em)}</TableCell>
                 <TableCell className="text-right">{formatBRL(Number(f.valor_total) - Number(f.valor_pago))}</TableCell>
-                <TableCell>{dataBR(f.vencimento_mensalidade ?? f.vencimento)}</TableCell>
-                <TableCell>{dataBR(f.vencimento)}</TableCell>
-                <TableCell>{Number(f.valor_extras) > 0 ? dataBR(f.vencimento_extras ?? f.vencimento) : "—"}</TableCell>
+                <TableCell className="whitespace-nowrap">{tipoFatura(f) === "conjunta" ? <>
+                  {Number(f.valor_mensalidade) > 0 && <div>Mensalidade: {dataBR(f.vencimento_mensalidade ?? f.vencimento)}</div>}
+                  {Number(f.valor_pontos_mes) > 0 && <div>Pontos: {dataBR(f.vencimento)}</div>}
+                  {Number(f.valor_extras) > 0 && <div>Extras: {dataBR(f.vencimento_extras ?? f.vencimento)}</div>}
+                </> : dataBR(f.vencimento)}</TableCell>
                 <TableCell><Badge variant="outline" className={statusBadge(f.status)}>{f.status}</Badge></TableCell>
                 <TableCell className="text-right space-x-2 whitespace-nowrap">
                   <Button size="sm" variant="secondary" onClick={() => setBoletosDe(f)}>Boletos</Button>
-                  <Button size="sm" variant="outline" onClick={() => setBoletosDe(f)}>Editar valores</Button>
+                  <Button size="sm" variant="outline" onClick={() => setBoletosDe(f)}>Editar valor</Button>
 
                   <Button
                     size="sm"

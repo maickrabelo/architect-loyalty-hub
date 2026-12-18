@@ -29,3 +29,4 @@
 - Record automatic-blocking exemptions in the protected blocking history with origin `excecao_automatica`; the overdue-invoice routine honors them until a later manual block, so releases never require changing invoice balances.
 
 - Register manual invoice payments through the validated atomic `registrar_pagamento_fatura` RPC; save the selected date on the invoice and cash movement together to prevent split or inconsistent payment records.
+- Generate automatic invoices per company, reference month and charge type; preserve received/closed legacy invoices and edited amounts, and aggregate all invoice rows in monthly reports to avoid duplicating charges or losing history.

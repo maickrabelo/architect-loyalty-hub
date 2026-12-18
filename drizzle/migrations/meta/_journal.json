@@ -267,6 +267,20 @@
       "when": 1797618402716,
       "tag": "0037_permitir_pagamento_fatura_com_juros",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797619826126,
+      "tag": "0038_faturas_automaticas_separadas",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797619966369,
+      "tag": "0039_corrigir_geracao_faturas_separadas",
+      "breakpoints": true
     }
   ]
 }

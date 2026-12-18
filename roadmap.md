@@ -47,3 +47,5 @@
 - [x] Liberar a Casa Decor sem baixa de faturas: exceção registrada, testes de repetição e revogação manual passaram; liberação persistiu após recarregar o financeiro com conta de teste.
 
 - [x] Solicitar data no registro de pagamento: janela e tabela verificadas no navegador com pagamento simulado; testes transacionais de data, pagamento parcial e quitação passaram sem deixar lançamentos reais; compilação OK.
+
+- [x] Separar cobranças automáticas de mensalidade, pontos e extras; preservar recebimentos, boletos e alterações individuais; geração, edição, juros e histórico validados com testes transacionais e conta temporária no navegador.

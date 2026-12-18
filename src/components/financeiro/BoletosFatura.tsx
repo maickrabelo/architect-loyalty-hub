@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Copy, ExternalLink, AlertTriangle } from "lucide-react";
 import { formatBRL } from "@/hooks/useFinanceiro";
+import { tipoFatura } from "@/lib/tipoFatura";
 
 const dataBR = (d?: string | null) => (d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—");
 const hojeISO = () => new Date().toISOString().slice(0, 10);
@@ -95,6 +96,7 @@ const BoletosFatura = ({ fatura, onClose }: { fatura: any | null; onClose: () =>
         toast.success("Valor alterado e boleto reemitido com o novo valor");
       } else toast.success("Valor alterado");
       fatura[edit.tipo === "mensalidade" ? "valor_mensalidade" : edit.tipo === "pontos" ? "valor_pontos_mes" : "valor_extras"] = v;
+      fatura.valor_total = Number(fatura.valor_mensalidade) + Number(fatura.valor_pontos_mes) + Number(fatura.valor_extras);
       setEdit(null);
     } catch (e: any) {
       toast.error(e.message?.startsWith("VENCIDO:") ? e.message.slice(8) + " Valor salvo; emita o boleto com nova data." : e.message ?? "Erro ao salvar");
@@ -102,6 +104,9 @@ const BoletosFatura = ({ fatura, onClose }: { fatura: any | null; onClose: () =>
       setSalvando(false);
       qc.invalidateQueries({ queryKey: ["boletos"] });
       qc.invalidateQueries({ queryKey: ["faturas"] });
+      qc.invalidateQueries({ queryKey: ["empresa-faturas"] });
+      qc.invalidateQueries({ queryKey: ["empresa-relatorio"] });
+      qc.invalidateQueries({ queryKey: ["caixa"] });
     }
   };
   const { data: boletos = [] } = useQuery({
@@ -156,7 +161,7 @@ const BoletosFatura = ({ fatura, onClose }: { fatura: any | null; onClose: () =>
       <DialogContent className="max-w-2xl">
         <DialogHeader><DialogTitle>Boletos — {fatura?.empresas?.nome}</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          {fatura && TIPOS.map((t) => {
+          {fatura && TIPOS.filter(t => tipoFatura(fatura) === "conjunta" || tipoFatura(fatura) === t.tipo).map((t) => {
             const valor = Number(t.valor(fatura));
             const ativo = boletos.find((b: any) => b.tipo === t.tipo && ["pendente", "emitido", "pago"].includes(b.status));
             const ultimo = ativo ?? boletos.find((b: any) => b.tipo === t.tipo);
