@@ -21,7 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { pagamentoFaturaSchema } from "@/lib/pagamentoFatura";
-import { periodoVencimentoFaturas } from "@/lib/mesFaturas";
+import { filtrarFaturasPorVencimento, periodoVencimentoFaturas } from "@/lib/mesFaturas";
 
 const dataBR = (d?: string | null) => (d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—");
 
@@ -56,8 +56,7 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
         _empresa_id: m.empresa, _tipo: m.tipo, _valor: valor, _vencimento: m.vencimento, _descricao: m.descricao,
       });
       if (error) throw error;
-      const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
-      return m.vencimento < hoje ? hoje.slice(0, 7) : m.vencimento.slice(0, 7);
+      return m.vencimento.slice(0, 7);
     },
     onSuccess: (mesFatura: string) => {
       toast.success(mesFatura === mes ? "Fatura manual criada" : `Fatura criada em ${labelMes(mesFatura)} (mês do vencimento)`);
@@ -124,7 +123,7 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
   });
 
   const filtradas = ordenarPorNome(
-    faturas.filter((f: any) =>
+    filtrarFaturasPorVencimento(faturas, mes).filter((f: any) =>
       (f.empresas?.nome ?? "").toLowerCase().includes(busca.toLowerCase()),
     ),
     (f: any) => f.empresas?.nome,
@@ -285,7 +284,7 @@ const FinanceiroFaturas = ({ mes, caixaFechado }: { mes: string; caixaFechado: b
                 <Label>Descrição (opcional)</Label>
                 <Input maxLength={500} value={manual.descricao} onChange={(e) => setManual({ ...manual, descricao: e.target.value })} />
               </div>
-              <p className="text-xs text-muted-foreground">A fatura entra no mês do vencimento. Se o vencimento já passou (dívida), ela entra no mês atual como vencida. Depois, emita o boleto em "Boletos".</p>
+              <p className="text-xs text-muted-foreground">Nesta lista, a fatura aparece no mês do vencimento, mesmo se já estiver vencida. A competência de registro no caixa permanece inalterada. Depois, emita o boleto em "Boletos".</p>
             </div>
           )}
           <DialogFooter>

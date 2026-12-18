@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, it } from "bun:test";
-import { periodoVencimentoFaturas } from "./mesFaturas";
+import { filtrarFaturasPorVencimento, periodoVencimentoFaturas } from "./mesFaturas";
 describe("mês de vencimento das faturas", () => {
   it("selecionar agosto inclui agosto, não setembro", () => {
     const p = periodoVencimentoFaturas("2026-08");
@@ -12,5 +12,14 @@ describe("mês de vencimento das faturas", () => {
   });
   it("janeiro usa dezembro do ano anterior", () => {
     expect(periodoVencimentoFaturas("2027-01").referencia).toBe("2026-12");
+  });
+  it("não mistura manuais de novembro com automáticas da competência novembro que vencem em dezembro", () => {
+    const faturas = [
+      { id: "manual", mes: "2026-11", vencimento: "2026-11-15" },
+      { id: "automatica-novembro", mes: "2026-10", vencimento: "2026-11-20" },
+      { id: "automatica-dezembro", mes: "2026-11", vencimento: "2026-12-20" },
+    ];
+    expect(filtrarFaturasPorVencimento(faturas, "2026-11").map(f => f.id)).toEqual(["manual", "automatica-novembro"]);
+    expect(filtrarFaturasPorVencimento(faturas, "2026-12").map(f => f.id)).toEqual(["automatica-dezembro"]);
   });
 });
