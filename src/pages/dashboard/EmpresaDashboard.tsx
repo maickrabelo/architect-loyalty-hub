@@ -42,6 +42,7 @@ import { ExportarProfissionais } from "@/components/ExportarProfissionais";
 import { Switch } from "@/components/ui/switch";
 import { indicadoresDaLoja, selecionarIndicadores, type IndicadoresLojista } from "@/lib/indicadoresLojista";
 import { pontosDoTotal } from "@/lib/pontuacao";
+import { ClienteAutocomplete } from "@/components/dashboard/ClienteAutocomplete";
 
 const EmpresaDashboard = () => {
   const navigate = useNavigate();
@@ -348,14 +349,12 @@ const EmpresaDashboard = () => {
               </div>
               
               <div className="space-y-2">
-                <Label>Cliente do profissional *</Label>
-                <Input
-                  placeholder="Nome do cliente"
+                <Label htmlFor="cliente-nome">Cliente do profissional *</Label>
+                <ClienteAutocomplete
+                  empresaId={empresa?.id}
                   value={cliente}
-                  onChange={(e) => setCliente(e.target.value)}
-                  className="bg-secondary"
+                  onChange={setCliente}
                   disabled={lancarVendaMutation.isPending}
-                  required
                 />
               </div>
 
